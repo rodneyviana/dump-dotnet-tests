@@ -60,6 +60,17 @@ Status legend: [ ] not started, [~] in progress, [x] done
   sourced directly by `scripts/capture-dump.sh`. Documented in `.env.example`
   (`.env` itself is gitignored).
 - [x] Replaced the copied NetExt docs with a project-specific `README.md`.
+- [x] Root cause found for WinDBG/NetExt symbol resolution failures: Ubuntu's
+  repackaged `dotnet` builds don't have matching symbols published to Microsoft's
+  symbol servers. Added `force-dotnet-install.sh` (purges the distro packages and
+  reinstalls the exact SDK/runtime versions via Microsoft's official
+  `dotnet-install.sh`) and re-verified the full `capture-dump.sh` matrix afterward.
+- [x] Added `scripts/build.sh` (restore + build, `--clean` wipes `bin`/`obj`) since
+  there was no standalone build script before.
+- [x] Added `.config/dotnet-tools.json` pinning `dotnet-dump` as a repo-local tool
+  (moved from a stray root-level `dotnet-tools.json`); `capture-dump.sh` now prefers
+  `dotnet tool restore` + `dotnet dotnet-dump` over a global PATH install, falling
+  back to a global `dotnet-dump` if no manifest is present.
 
 ## Notes / open items
 - SQL connection string is read from `--sql-connection-string` CLI arg,

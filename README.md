@@ -22,14 +22,26 @@ for current status.
   - `Wcf/` - a CoreWCF `IOrderService` (basicHttpBinding) at `/soap/OrderService.svc`.
 - `src/LoadGenerator` - drives >=10 concurrent HTTP/HTTPS/WCF calls against a running
   `ScenarioHost`, deliberately leaving some slow calls in flight.
+- `scripts/build.sh` - restores and builds the whole solution (`--clean` wipes
+  `bin`/`obj` first).
 - `scripts/capture-dump.sh` - runs `ScenarioHost` + `LoadGenerator` per target
   framework and captures a `dotnet-dump` snapshot while requests are still running.
+- `force-dotnet-install.sh` - purges any Ubuntu/Canonical-packaged `dotnet` and
+  reinstalls the exact SDK/runtime versions straight from Microsoft's
+  `dotnet-install.sh`. Ubuntu's repackaged .NET builds don't have matching symbols on
+  Microsoft's symbol servers, so WinDBG/NetExt can't resolve them - run this once if
+  you hit that.
+- `.config/dotnet-tools.json` - pins the exact `dotnet-dump` version as a repo-local
+  tool, so it always matches the Microsoft-installed SDKs (`dotnet tool restore`).
 
 ## Prerequisites
 
 - .NET SDKs for whichever `TargetFrameworks` you want to exercise (see
-  `src/ScenarioHost/ScenarioHost.csproj`).
-- `dotnet-dump` global tool: `dotnet tool install --global dotnet-dump`.
+  `src/ScenarioHost/ScenarioHost.csproj`), installed from Microsoft (not a Linux
+  distro's package manager - see `force-dotnet-install.sh`) so WinDBG/NetExt can
+  resolve symbols against the runtime.
+- `dotnet-dump`: `dotnet tool restore` (uses the pinned version in
+  `.config/dotnet-tools.json`) or `dotnet tool install --global dotnet-dump`.
 - Optional: a real SQL Server/LocalDB/container connection string to exercise the
   `!wsql` fixture (skipped otherwise).
 
@@ -38,7 +50,7 @@ for current status.
 Build everything:
 
 ```bash
-dotnet build NetExtDumpLab.sln
+./scripts/build.sh
 ```
 
 Capture a dump for every configured target framework:

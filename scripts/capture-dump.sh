@@ -28,8 +28,15 @@ SQL_CONNECTION_STRING="${SQL_CONNECTION_STRING:-}"
 OUT_DIR="${OUT_DIR:-$REPO_ROOT/dumps}"
 READY_FILE="$REPO_ROOT/scenario-host.ready"
 
-if ! command -v dotnet-dump >/dev/null 2>&1; then
-  echo "dotnet-dump is required (install with: dotnet tool install --global dotnet-dump)" >&2
+# Prefer the repo-local tool manifest (.config/dotnet-tools.json) so dotnet-dump always
+# matches the Microsoft-installed SDKs; fall back to a global install on PATH otherwise.
+if [[ -f "$REPO_ROOT/.config/dotnet-tools.json" ]]; then
+  dotnet tool restore >/dev/null
+  DOTNET_DUMP_CMD=(dotnet dotnet-dump)
+elif command -v dotnet-dump >/dev/null 2>&1; then
+  DOTNET_DUMP_CMD=(dotnet-dump)
+else
+  echo "dotnet-dump is required (run: dotnet tool restore, or: dotnet tool install --global dotnet-dump)" >&2
   exit 1
 fi
 
@@ -102,7 +109,7 @@ for tfm in $TFMS; do
   sleep "$SETTLE_SECONDS"
 
   echo "Collecting dump: $dump_file"
-  dotnet-dump collect -p "$actual_pid" -o "$dump_file"
+  "${DOTNET_DUMP_CMD[@]}" collect -p "$actual_pid" -o "$dump_file"
 
   cat >"$manifest_file" <<EOF
 {
