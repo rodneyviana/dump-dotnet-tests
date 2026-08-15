@@ -9,6 +9,15 @@ cd "$REPO_ROOT"
 # dotnet global tools (dotnet-dump) install here but aren't always on PATH in non-interactive shells.
 export PATH="$PATH:$HOME/.dotnet/tools"
 
+# Optional .env at the repo root (gitignored) - see .env.example. Values already present in the
+# environment still win, since set -a + source only fills in variables the file defines.
+if [[ -f "$REPO_ROOT/.env" ]]; then
+  set -a
+  # shellcheck disable=SC1091
+  source "$REPO_ROOT/.env"
+  set +a
+fi
+
 TFMS="${TFMS:-net6.0 net8.0 net9.0 net10.0}"
 HTTP_PORT="${HTTP_PORT:-5080}"
 HTTPS_PORT="${HTTPS_PORT:-5443}"

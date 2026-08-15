@@ -55,12 +55,23 @@ Status legend: [ ] not started, [~] in progress, [x] done
     build warnings, so it was kept in the TFM matrix.
 - [x] Git repo initialized, committed, and pushed to
   `https://github.com/rodneyviana/dump-dotnet-tests` (`main` branch).
+- [x] `.env` support: `DotNetEnv` (via `Env.TraversePath().Load()`) loads a repo-root
+  `.env` in both `ScenarioHost` and `LoadGenerator` for standalone runs; `.env` is also
+  sourced directly by `scripts/capture-dump.sh`. Documented in `.env.example`
+  (`.env` itself is gitignored).
+- [x] Replaced the copied NetExt docs with a project-specific `README.md`.
 
 ## Notes / open items
-- SQL connection string is read from `--sql-connection-string` CLI arg or
-  `DUMPLAB_SQL_CONNSTRING` env var; scenario is skipped with a console warning if absent.
-  Not yet exercised against a real SQL Server/LocalDB/container - still needs a
-  connection string from the user to validate `!wsql`.
+- SQL connection string is read from `--sql-connection-string` CLI arg,
+  `DUMPLAB_SQL_CONNSTRING` (env/.env), or `SQL_CONNECTION_STRING` (capture-dump.sh's own
+  var). `SqlFixtures.StartAsync` failures are now caught in `Program.cs` so a bad/
+  unreachable connection string only skips `!wsql` instead of crashing the whole host.
+- Found and fixed a real bug while testing `.env`: `ScenarioHost.csproj` had
+  `InvariantGlobalization=true`, which breaks `Microsoft.Data.SqlClient` entirely
+  ("Globalization Invariant Mode is not supported") - flipped to `false`. This would
+  have silently broken `!wsql` even with a valid connection string.
+- Not yet exercised against a real SQL Server/LocalDB/container - still needs a real
+  connection string from the user to validate `!wsql` end-to-end.
 - Manual dump-analysis verification (opening a produced dump in NetExt via lldb+SOS
   and confirming each targeted command's output) has NOT been done yet - that's the
   last item in the plan's Verification section and needs the user's NetExt build.

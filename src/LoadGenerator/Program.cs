@@ -3,12 +3,16 @@ using System.Net;
 using System.ServiceModel;
 using LoadGenerator.Wcf;
 
-var httpBase = GetArg(args, "--http-base") ?? "http://127.0.0.1:5080";
-var httpsBase = GetArg(args, "--https-base") ?? "https://127.0.0.1:5443";
-var holdSeconds = int.Parse(GetArg(args, "--hold-seconds") ?? "60");
-var slowCount = int.Parse(GetArg(args, "--slow-count") ?? "3");
+// Walks up from the current directory looking for a .env file (repo root, when launched via the
+// capture script or `dotnet run` from the repo root); silently does nothing if none is found.
+DotNetEnv.Env.TraversePath().Load();
+
+var httpBase = GetArg(args, "--http-base") ?? Environment.GetEnvironmentVariable("DUMPLAB_HTTP_BASE") ?? "http://127.0.0.1:5080";
+var httpsBase = GetArg(args, "--https-base") ?? Environment.GetEnvironmentVariable("DUMPLAB_HTTPS_BASE") ?? "https://127.0.0.1:5443";
+var holdSeconds = int.Parse(GetArg(args, "--hold-seconds") ?? Environment.GetEnvironmentVariable("DUMPLAB_HOLD_SECONDS") ?? "60");
+var slowCount = int.Parse(GetArg(args, "--slow-count") ?? Environment.GetEnvironmentVariable("DUMPLAB_SLOW_COUNT") ?? "3");
 // Deliberately longer than --hold-seconds: these calls must still be "Running" when the dump is captured.
-var slowDelaySeconds = int.Parse(GetArg(args, "--slow-delay-seconds") ?? (holdSeconds + 60).ToString());
+var slowDelaySeconds = int.Parse(GetArg(args, "--slow-delay-seconds") ?? Environment.GetEnvironmentVariable("DUMPLAB_SLOW_DELAY_SECONDS") ?? (holdSeconds + 60).ToString());
 
 // This tool only ever talks to the ScenarioHost it just started on localhost with a Kestrel dev cert
 // that is not OS-trusted on Linux, so certificate validation is intentionally bypassed here.

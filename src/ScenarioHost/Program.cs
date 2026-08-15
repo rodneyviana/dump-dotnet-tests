@@ -5,13 +5,17 @@ using ScenarioHost.Fixtures;
 using ScenarioHost.Web;
 using ScenarioHost.Wcf;
 
+// Walks up from the current directory looking for a .env file (repo root, when launched via the
+// capture script or `dotnet run` from the repo root); silently does nothing if none is found.
+DotNetEnv.Env.TraversePath().Load();
+
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration.AddEnvironmentVariables(prefix: "DUMPLAB_");
 
-var httpPort = builder.Configuration.GetValue<int?>("http-port") ?? 5080;
-var httpsPort = builder.Configuration.GetValue<int?>("https-port") ?? 5443;
-var readyFilePath = builder.Configuration["ready-file"] ?? "scenario-host.ready";
+var httpPort = builder.Configuration.GetValue<int?>("http-port") ?? builder.Configuration.GetValue<int?>("HTTP_PORT") ?? 5080;
+var httpsPort = builder.Configuration.GetValue<int?>("https-port") ?? builder.Configuration.GetValue<int?>("HTTPS_PORT") ?? 5443;
+var readyFilePath = builder.Configuration["ready-file"] ?? builder.Configuration["READY_FILE"] ?? "scenario-host.ready";
 var sqlConnectionString = builder.Configuration["sql-connection-string"] ?? builder.Configuration["SQL_CONNSTRING"];
 
 builder.WebHost.UseUrls($"http://127.0.0.1:{httpPort}", $"https://127.0.0.1:{httpsPort}");
@@ -55,7 +59,15 @@ var appDomains = app.Services.GetRequiredService<AppDomainFixtures>();
 var threading = app.Services.GetRequiredService<ThreadingFixtures>();
 var claimsTokens = app.Services.GetRequiredService<ClaimsTokenFixtures>();
 var sql = app.Services.GetRequiredService<SqlFixtures>();
-await sql.StartAsync(CancellationToken.None);
+try
+{
+    await sql.StartAsync(CancellationToken.None);
+}
+catch (Exception ex)
+{
+    // A bad/unreachable connection string should only skip !wsql, not take down every other fixture.
+    Console.WriteLine($"[SqlFixtures] Failed to start: {ex.Message}");
+}
 
 app.UseAuthentication();
 app.UseAuthorization();

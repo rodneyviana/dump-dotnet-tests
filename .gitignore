@@ -3,3 +3,4 @@ obj/
 dumps/
 *.dmp
 scenario-host.ready
+.env
