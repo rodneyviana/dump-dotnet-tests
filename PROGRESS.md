@@ -23,17 +23,48 @@ Status legend: [ ] not started, [~] in progress, [x] done
   finished + idle + long-running WAITFOR DELAY command).
 - [x] Step 7 - `Program.cs` wiring + readiness signal (writes `scenario-host.ready`
   file + prints `SCENARIO_READY` line once Kestrel is actually listening).
-- [ ] Step 8 - LoadGenerator implementation
-- [ ] Step 9 - capture-dump.sh script
-
-`dotnet build NetExtDumpLab.sln` succeeds with 0 errors across net6.0/net8.0/net9.0/net10.0
-(pinned `System.Security.Cryptography.Xml` 10.0.11 directly to clear the NU1903
-vulnerability warning from CoreWCF's transitive 8.0.3 reference).
+- [x] Step 8 - LoadGenerator implementation
+  - `src/LoadGenerator/Program.cs` fires order CRUD calls (200/201/404), `/api/secure`
+    (401/200), `/api/boom` (500), cookie-session repeats (`/api/whoami`/`/api/secure`
+    reused cookies), HTTPS `/health`, and CoreWCF calls (`PutOrder`/`GetOrder`) via
+    `ChannelFactory<IOrderServiceClient>`; leaves N `/api/slow` HTTP calls and one WCF
+    `GetOrderSlow` call deliberately in flight, then holds for `--hold-seconds` so a
+    dump can be captured mid-flight.
+  - Fixed a CoreWCF/System.ServiceModel gotcha: `[MessageContract]` return types can't
+    be mixed with plain typed parameters in the same operation (CoreWCF rejects it) -
+    switched `OrderDetails` to a plain `[DataContract]` POCO with an explicit shared
+    `Namespace`/`Name` instead.
+  - Fixed a contract-name mismatch: client-side interface was named
+    `IOrderServiceClient`, which produced different default WCF Action strings than
+    the server's `IOrderService` - fixed via explicit `[ServiceContract(Name =
+    "IOrderService")]` on the client interface.
+  - `System.ServiceModel.Http`/`.Primitives` version `10.0.652802` ships lib/ref
+    assets only for `net10.0`/`net462`/`netstandard2.0` (no `net8.0`), so
+    LoadGenerator targets `net10.0` only (it's just a driver, doesn't need to match
+    ScenarioHost's TFM under test).
+- [x] Step 9 - capture-dump.sh script
+  - `scripts/capture-dump.sh` runs ScenarioHost per TFM, waits for the
+    `scenario-host.ready` file, runs LoadGenerator, settles briefly, runs
+    `dotnet-dump collect`, writes a `manifest.json`, then stops the host. Adds
+    `~/.dotnet/tools` to PATH since global tools aren't always on PATH in
+    non-interactive shells.
+  - End-to-end verified: ran the full matrix (net6.0/net8.0/net9.0/net10.0) - all
+    four produced a dump + manifest under `dumps/<tfm>/` with the expected HTTP
+    status codes (200/201/401/404/500) and a successful CoreWCF call in the log.
+    net6.0 does start and run correctly at runtime despite its EOL/NU1903-adjacent
+    build warnings, so it was kept in the TFM matrix.
+- [x] Git repo initialized, committed, and pushed to
+  `https://github.com/rodneyviana/dump-dotnet-tests` (`main` branch).
 
 ## Notes / open items
-- Still need to verify net6.0 actually RUNS the CoreWCF/SqlClient stack at runtime (only
-  build-verified so far); may drop net6.0 if it fails at startup.
 - SQL connection string is read from `--sql-connection-string` CLI arg or
   `DUMPLAB_SQL_CONNSTRING` env var; scenario is skipped with a console warning if absent.
-- Not yet runtime-tested: need to smoke test endpoints via curl, and confirm CoreWCF
-  endpoint actually responds to SOAP calls, before wiring LoadGenerator against it.
+  Not yet exercised against a real SQL Server/LocalDB/container - still needs a
+  connection string from the user to validate `!wsql`.
+- Manual dump-analysis verification (opening a produced dump in NetExt via lldb+SOS
+  and confirming each targeted command's output) has NOT been done yet - that's the
+  last item in the plan's Verification section and needs the user's NetExt build.
+- CoreWCF's WSDL/metadata endpoint (`?wsdl`) was not enabled (returns 400) - not
+  required since LoadGenerator's `ChannelFactory` doesn't need it, but browsing the
+  WSDL manually would need `AddServiceModelMetadata()`/`UseServiceModelMetadata()`
+  wiring if ever desired.
