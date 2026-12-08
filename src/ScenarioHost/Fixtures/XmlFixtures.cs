@@ -7,6 +7,7 @@ public sealed class XmlFixtures
 {
     public XmlDocument SimpleDocument { get; }
     public XmlDocument NestedDocument { get; }
+    public XmlDocument DownloadedDocumentUTF8 { get; }
     public string RawSoapLikeString { get; }
 
     public XmlFixtures()
@@ -44,5 +45,17 @@ public sealed class XmlFixtures
               </s:Body>
             </s:Envelope>
             """;
+
+        DownloadedDocumentUTF8 = new XmlDocument();
+        var url = "https://raw.githubusercontent.com/leethomason/tinyxml2/refs/heads/master/resources/utf8test.xml"; 
+        try {
+            DownloadedDocumentUTF8.Load(url);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"Failed to load XML document from {url}: {ex.Message}");
+        }
     }
+
+
 }
