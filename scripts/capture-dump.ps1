@@ -65,7 +65,7 @@ if ($tfmList -is [string]) {
 }
 $httpPortValue = [int](Resolve-Setting -ParameterName 'HttpPort' -EnvName 'HTTP_PORT' -Default 5080)
 $httpsPortValue = [int](Resolve-Setting -ParameterName 'HttpsPort' -EnvName 'HTTPS_PORT' -Default 5443)
-$holdSecondsValue = [int](Resolve-Setting -ParameterName 'HoldSeconds' -EnvName 'HOLD_SECONDS' -Default 45)
+$holdSecondsValue = [int](Resolve-Setting -ParameterName 'HoldSeconds' -EnvName 'HOLD_SECONDS' -Default 400)
 $settleSecondsValue = [int](Resolve-Setting -ParameterName 'SettleSeconds' -EnvName 'SETTLE_SECONDS' -Default 5)
 $slowCountValue = [int](Resolve-Setting -ParameterName 'SlowCount' -EnvName 'SLOW_COUNT' -Default 3)
 $sqlConnectionStringValue = [string](Resolve-Setting -ParameterName 'SqlConnectionString' -EnvName 'SQL_CONNECTION_STRING' -Default '')
