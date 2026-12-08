@@ -18,10 +18,19 @@ RUNTIME_VERSIONS=(
     "10.0.10"
 )
 
-if [[ "$(uname -m)" != "x86_64" ]]; then
-    echo "ERROR: This script assumes x64. Current architecture: $(uname -m)"
-    exit 1
-fi
+MACHINE_ARCH="$(uname -m)"
+case "$MACHINE_ARCH" in
+    x86_64|amd64)
+        DOTNET_ARCH="x64"
+        ;;
+    aarch64|arm64)
+        DOTNET_ARCH="arm64"
+        ;;
+    *)
+        echo "ERROR: Unsupported architecture: $MACHINE_ARCH. Supported architectures: x64 and ARM64." >&2
+        exit 1
+        ;;
+esac
 
 echo "Current .NET installation:"
 if command -v dotnet >/dev/null 2>&1; then
@@ -75,7 +84,7 @@ for VERSION in "${SDK_VERSIONS[@]}"; do
     sudo bash "$TMP_DIR/dotnet-install.sh" \
         --version "$VERSION" \
         --install-dir "$INSTALL_DIR" \
-        --architecture x64 \
+        --architecture "$DOTNET_ARCH" \
         --os linux \
         --no-path
 done
@@ -91,7 +100,7 @@ for VERSION in "${RUNTIME_VERSIONS[@]}"; do
         --version "$VERSION" \
         --runtime dotnet \
         --install-dir "$INSTALL_DIR" \
-        --architecture x64 \
+        --architecture "$DOTNET_ARCH" \
         --os linux \
         --no-path
 done
@@ -107,7 +116,7 @@ for VERSION in "${RUNTIME_VERSIONS[@]}"; do
         --version "$VERSION" \
         --runtime aspnetcore \
         --install-dir "$INSTALL_DIR" \
-        --architecture x64 \
+        --architecture "$DOTNET_ARCH" \
         --os linux \
         --no-path
 done

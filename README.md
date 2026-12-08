@@ -29,7 +29,9 @@ for current status.
   framework and captures a `dotnet-dump` snapshot while requests are still running.
 - `force-dotnet-install.sh` - purges any Ubuntu/Canonical-packaged `dotnet` and
   reinstalls the exact SDK/runtime versions straight from Microsoft's
-  `dotnet-install.sh`. Ubuntu's repackaged .NET builds don't have matching symbols on
+  `dotnet-install.sh`, automatically selecting native x64 or ARM64 packages.
+  Other architectures are rejected before any changes are made.
+  Ubuntu's repackaged .NET builds don't have matching symbols on
   Microsoft's symbol servers, so WinDBG/NetExt can't resolve them - run this once if
   you hit that.
 - `.config/dotnet-tools.json` - pins the exact `dotnet-dump` version as a repo-local
