@@ -104,7 +104,8 @@ Capture a dump for every configured target framework:
 ./scripts/capture-dump.sh
 ```
 
-Useful environment overrides (see the top of the script for the full list):
+Slow requests default to a 400-second hold. To shorten the hold or capture
+only one framework, use environment overrides (see the script for the full list):
 
 ```bash
 TFMS="net8.0" HOLD_SECONDS=30 SETTLE_SECONDS=5 \
